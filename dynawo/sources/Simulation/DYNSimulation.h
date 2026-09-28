@@ -24,6 +24,8 @@
 #include <deque>
 #include <unordered_map>
 #include <memory>
+#include <chrono>
+#include <tuple>
 #include <libzip/ZipFile.h>
 #include <boost/shared_ptr.hpp>
 #include <boost/optional.hpp>
@@ -38,6 +40,7 @@
 #include "DYNDataInterface.h"
 #include "DYNSolverFactory.h"
 #include "DYNModeler.h"
+#include <string>
 #include "CRVHdf5Exporter.h"
 
 namespace timeline {
@@ -689,6 +692,11 @@ class Simulation {
   void printCurrentTime(const std::string& fileName) const;
 
   /**
+   * @brief write real time tracking file with timestep timing data
+   */
+  void writeRealTimeTrackingFile() const;
+
+  /**
    * @brief add an event to the timeline
    * @param messageTimeline message to add in the timeline
    */
@@ -777,6 +785,10 @@ class Simulation {
   std::vector<double> zCurrent_;  ///< current values of the model's discrete variables
   boost::optional<double> tLinearization_;  ///< time of the linearization, none if no linearization is requested
   std::shared_ptr<matrix::Exporter> linearizationExporter_;  ///< exporter of the linearization
+  bool enableRealTimeTracking_;  ///< enable real time tracking for timestep timing
+  std::string realTimeTrackingFile_;  ///< CSV file path for real time tracking output
+  std::vector<std::tuple<double, double, double>> timingData_;  ///< timing data triples (simulation_time, computation_time_ms, accumulated_computation_time_s)
+  std::chrono::steady_clock::time_point simulationStartTime_;  ///< start time of the main simulation loop
 
   bool wasLoggingEnabled_;  ///< true if logging was enabled by an upper project
 
