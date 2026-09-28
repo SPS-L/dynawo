@@ -24,6 +24,8 @@
 #include <memory>
 
 #include "LEQExporter.h"
+#include <memory>
+#include <string>
 
 namespace lostEquipments {
 

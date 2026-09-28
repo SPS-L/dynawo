@@ -24,6 +24,8 @@
 #include <memory>
 
 #include "CRVImporter.h"
+#include <memory>
+#include <string>
 
 namespace curves {
 

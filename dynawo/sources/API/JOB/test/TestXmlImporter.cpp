@@ -40,6 +40,8 @@
 #include "JOBModelsDirEntry.h"
 #include "JOBFinalStateValuesEntry.h"
 #include "JOBLinearizationEntry.h"
+#include <memory>
+#include <algorithm>
 
 INIT_XML_DYNAWO;
 

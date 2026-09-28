@@ -23,6 +23,7 @@
 #include <memory>
 
 #include "DYNModelSwitch.h"
+#include <memory>
 
 namespace DYN {
 

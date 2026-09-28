@@ -23,6 +23,7 @@
 #include <memory>
 
 #include "PARParametersSetCollection.h"
+#include <memory>
 
 
 namespace parameters {

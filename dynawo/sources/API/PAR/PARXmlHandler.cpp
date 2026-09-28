@@ -40,6 +40,8 @@
 #include "PARMacroParameterSet.h"
 #include "DYNMacrosMessage.h"
 #include "DYNExecUtils.h"
+#include <memory>
+#include <string>
 
 
 using std::string;

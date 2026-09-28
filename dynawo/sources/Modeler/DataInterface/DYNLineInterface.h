@@ -26,6 +26,8 @@
 #include "DYNCurrentLimits.h"
 
 #include <boost/optional.hpp>
+#include <memory>
+#include <string>
 
 namespace DYN {
 class BusInterface;

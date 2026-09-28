@@ -24,6 +24,8 @@
 #include <memory>
 
 #include "DYNComponentInterface.hpp"
+#include <memory>
+#include <string>
 
 namespace DYN {
 class BusInterface;

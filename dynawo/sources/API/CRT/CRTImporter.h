@@ -24,6 +24,8 @@
 #include <memory>
 
 #include "CRTCriteriaCollection.h"
+#include <memory>
+#include <string>
 
 namespace criteria {
 

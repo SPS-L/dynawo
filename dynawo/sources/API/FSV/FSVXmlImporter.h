@@ -24,6 +24,8 @@
 #include <memory>
 
 #include "FSVFinalStateValuesCollection.h"
+#include <memory>
+#include <string>
 
 namespace finalStateValues {
 
