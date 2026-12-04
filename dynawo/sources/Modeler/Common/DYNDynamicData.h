@@ -30,6 +30,7 @@
 #include <unordered_map>
 #include <boost/shared_ptr.hpp>
 #include <boost/noncopyable.hpp>
+#include <memory>
 
 namespace parameters {
 class ParametersSet;

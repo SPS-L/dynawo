@@ -26,6 +26,7 @@
 #include <memory>
 #include <string>
 #include <iostream>
+#include <memory>
 
 namespace lostEquipments {
 

@@ -23,6 +23,8 @@
 #include <memory>
 
 #include "CRVExporter.h"
+#include <memory>
+#include <string>
 
 namespace curves {
 

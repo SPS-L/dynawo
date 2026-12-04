@@ -43,6 +43,8 @@
 
 #include <memory>
 #include <mutex>
+#include <memory>
+#include <string>
 
 namespace DYN {
 

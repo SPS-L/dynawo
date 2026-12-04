@@ -20,6 +20,7 @@
 #define MODELER_MODELMANAGER_DYNMODELMANAGER_H_
 
 #include <memory>
+#include <string>
 #include <vector>
 #include <set>
 #include <map>

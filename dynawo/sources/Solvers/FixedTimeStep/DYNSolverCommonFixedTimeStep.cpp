@@ -81,6 +81,7 @@ skipNextNR_(false),
 skipAlgebraicResidualsEvaluation_(false),
 optimizeAlgebraicResidualsEvaluations_(true),
 skipNRIfInitialGuessOK_(true),
+skipAlgebraicRestoration_(false),
 nbLastTimeSimulated_(0) {
   minimalAcceptableStep_ = 0.1;
 }
@@ -105,6 +106,7 @@ SolverCommonFixedTimeStep::defineSpecificParametersCommon() {
   parameters_.insert(make_pair("printfl", ParameterSolver("printfl", VAR_TYPE_INT, optional)));
   parameters_.insert(make_pair("optimizeAlgebraicResidualsEvaluations", ParameterSolver("optimizeAlgebraicResidualsEvaluations", VAR_TYPE_BOOL, optional)));
   parameters_.insert(make_pair("skipNRIfInitialGuessOK", ParameterSolver("skipNRIfInitialGuessOK", VAR_TYPE_BOOL, optional)));
+  parameters_.insert(make_pair("skipAlgebraicRestoration", ParameterSolver("skipAlgebraicRestoration", VAR_TYPE_BOOL, optional)));
 }
 
 void
@@ -141,6 +143,9 @@ SolverCommonFixedTimeStep::setSolverSpecificParametersCommon() {
   const ParameterSolver& skipNRIfInitialGuessOK = findParameter("skipNRIfInitialGuessOK");
   if (skipNRIfInitialGuessOK.hasValue())
     skipNRIfInitialGuessOK_ = skipNRIfInitialGuessOK.getValue<bool>();
+  const ParameterSolver& skipAlgebraicRestoration = findParameter("skipAlgebraicRestoration");
+  if (skipAlgebraicRestoration.hasValue())
+    skipAlgebraicRestoration_ = skipAlgebraicRestoration.getValue<bool>();
 }
 
 void
@@ -400,10 +405,15 @@ SolverCommonFixedTimeStep::increaseStep() {
 }
 
 void SolverCommonFixedTimeStep::handleRoot(bool& redoStep) {
-  if (model_->getModeChangeType() == ALGEBRAIC_J_UPDATE_MODE) {
+  const modeChangeType_t modeChangeType = model_->getModeChangeType();
+  if (modeChangeType == ALGEBRAIC_J_UPDATE_MODE) {
     factorizationForced_ = true;
   } else {
-    factorizationForced_ = false;
+    // ALGEBRAIC_J_VALUES_MODE moved the operating point while leaving the sparsity pattern
+    // fixed, so the next step must not start on the pre-event Jacobian. The factorization it
+    // forces is numeric only: the symbolic analysis is kept, because the pattern comparison in
+    // SolverCommon::propagateMatrixStructureChangeToKINSOL finds no change.
+    factorizationForced_ = (modeChangeType == ALGEBRAIC_J_VALUES_MODE);
     increaseStep();
   }
   redoStep = false;
@@ -427,15 +437,17 @@ void SolverCommonFixedTimeStep::updateTimeStep(double& tNxt) {
 }
 
 bool SolverCommonFixedTimeStep::setupNewAlgRestoration(modeChangeType_t modeChangeType) {
-  if (modeChangeType == ALGEBRAIC_MODE) {
-    solverKINAlgRestoration_->setupNewAlgebraicRestoration(fnormtolAlg_, initialaddtolAlg_, scsteptolAlg_, mxnewtstepAlg_, msbsetAlg_, mxiterAlg_,
-                                                           printflAlg_);
+  if (modeChangeType == ALGEBRAIC_MODE || modeChangeType == ALGEBRAIC_J_VALUES_MODE) {
+    solverKINAlgRestoration_->setupNewAlgebraicRestoration(fnormtolAlg_, initialaddtolAlg_, scsteptolAlg_, mxnewtstepAlg_, msbsetAlg_, mxiterAlg_, printflAlg_);
     setDifferentialVariablesIndices();
 
     if (hasPrediction())
       getSolverKINYPrim().setupNewAlgebraicRestoration(fnormtolAlg_, initialaddtolAlg_, scsteptolAlg_, mxnewtstepAlg_, msbsetAlg_, mxiterAlg_, printflAlg_);
 
-    return false;  // no J factorization
+    // ALGEBRAIC_J_VALUES_MODE needs a fresh factorization for the restoration solve: the state
+    // moved the Jacobian's values, only its pattern is fixed. It is numeric only, the symbolic
+    // analysis being retained because the pattern comparison finds no change.
+    return modeChangeType == ALGEBRAIC_J_VALUES_MODE;
   } else if (modeChangeType == ALGEBRAIC_J_UPDATE_MODE) {
     solverKINAlgRestoration_->setupNewAlgebraicRestoration(fnormtolAlgJ_, initialaddtolAlgJ_, scsteptolAlgJ_, mxnewtstepAlgJ_, msbsetAlgJ_, mxiterAlgJ_,
                                                            printflAlgJ_);
@@ -461,6 +473,16 @@ SolverCommonFixedTimeStep::reinit() {
 
   if (modeChangeType < minimumModeChangeTypeForAlgebraicRestoration_)
     return;
+
+  // With skipAlgebraicRestoration the mode change is left to the next time step, as one below the
+  // threshold is: that step starts from the pre-event values under the new discrete state and solves
+  // the whole system, algebraic equations included. For a mode that changes the Jacobian, handleRoot
+  // has already forced a new one for that step, so what is saved is the restoration's own solve and
+  // its Jacobian evaluations.
+  if (skipAlgebraicRestoration_) {
+    Trace::info() << DYNLog(SolverFixedTimeStepAlgebraicRestorationSkipped, tSolve_, modeChangeType2Str(modeChangeType)) << Trace::endline;
+    return;
+  }
 
   const bool evaluateOnlyMode = optimizeReinitAlgebraicResidualsEvaluations_;
   skipAlgebraicResidualsEvaluation_ = false;

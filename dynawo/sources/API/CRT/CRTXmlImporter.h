@@ -24,6 +24,8 @@
 #include <memory>
 
 #include "CRTImporter.h"
+#include <memory>
+#include <string>
 
 namespace criteria {
 

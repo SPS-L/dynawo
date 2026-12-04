@@ -24,6 +24,7 @@
 #include <memory>
 
 #include "CRVCurve.h"
+#include <memory>
 
 namespace curves {
 

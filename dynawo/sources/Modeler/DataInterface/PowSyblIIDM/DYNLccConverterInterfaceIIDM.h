@@ -30,6 +30,7 @@
 
 #include <memory>
 #include <string>
+#include <memory>
 
 
 namespace DYN {

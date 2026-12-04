@@ -24,6 +24,8 @@
 #include <memory>
 
 #include "CSTRExporter.h"
+#include <memory>
+#include <string>
 
 namespace constraints {
 

@@ -55,6 +55,7 @@
 #include "DYNExecUtils.h"
 #include "DYNError.h"
 #include "DYNErrorQueue.h"
+#include <memory>
 
 using std::string;
 using std::map;

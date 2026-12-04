@@ -24,6 +24,8 @@
 #include <memory>
 
 #include "JOBImporter.h"
+#include <memory>
+#include <string>
 
 namespace job {
 

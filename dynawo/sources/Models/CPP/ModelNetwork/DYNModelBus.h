@@ -18,6 +18,8 @@
 
 #include "DYNNetworkComponent.h"
 #include <unordered_set>
+#include <memory>
+#include <string>
 
 namespace DYN {
 class SubNetwork;
