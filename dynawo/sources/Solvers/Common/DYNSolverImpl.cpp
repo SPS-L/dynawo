@@ -311,6 +311,7 @@ Solver::Impl::evalZMode(vector<state_g>& G0, vector<state_g>& G1, const double t
         ++stats_.nmeDiff_;
         break;
       case ALGEBRAIC_MODE:
+      case ALGEBRAIC_J_VALUES_MODE:  // no structural Jacobian rebuild, so not counted with ALGEBRAIC_J_UPDATE_MODE
         ++stats_.nmeAlg_;
         break;
       case ALGEBRAIC_J_UPDATE_MODE:
