@@ -54,9 +54,9 @@ class Derivatives {
    * @brief add value
    * @param numVar number of variable
    * @param value value
-   * @param forced whether this contribution must survive as a structural zero
+   * @param structural whether this contribution must survive as a structural zero
    */
-  void addValue(int numVar, double value, bool forced = false);
+  void addValue(int numVar, double value, bool structural = false);
 
   /**
    * @brief get values
@@ -75,11 +75,11 @@ class Derivatives {
   }
 
   /**
-   * @brief get forced flags
+   * @brief get structural marks
    * @return whether each indexed entry must survive as a structural zero
    */
-  inline const std::vector<char>& getForced() const {
-    return forced_;
+  inline const std::vector<char>& getStructural() const {
+    return structural_;
   }
 
   /**
@@ -93,7 +93,7 @@ class Derivatives {
  private:
   std::vector<double> values_;  ///< value of the derivative
   std::vector<int> indices_;  ///< num of the variable
-  std::vector<char> forced_;  ///< whether each entry must survive as a structural zero
+  std::vector<char> structural_;  ///< whether each entry must survive as a structural zero
 };
 
 /**
@@ -112,9 +112,9 @@ class BusDerivatives {
    * @param type derivative type
    * @param numVar number of variable
    * @param value number of value
-   * @param forced whether this contribution must survive as a structural zero
+   * @param structural whether this contribution must survive as a structural zero
    */
-  void addDerivative(typeDerivative_t type, int numVar, double value, bool forced = false);
+  void addDerivative(typeDerivative_t type, int numVar, double value, bool structural = false);
 
   /**
    * @brief get values
@@ -131,11 +131,11 @@ class BusDerivatives {
   const std::vector<int>& getIndices(typeDerivative_t type) const;
 
   /**
-   * @brief get forced flags
+   * @brief get structural marks
    * @param type type of derivatives
    * @return vector of whether each indexed entry must survive as a structural zero
    */
-  const std::vector<char>& getForced(typeDerivative_t type) const;
+  const std::vector<char>& getStructural(typeDerivative_t type) const;
 
   /**
    * @brief state whether empty

@@ -364,7 +364,7 @@ class ModelTwoWindingsTransformer : public ModelQuadripole {
    * (initSize() leaves sizeY_ and sizeF_ at zero and evalJt is empty), it
    * has no dynamic-bus or dynamic-model variant, and knownBus_ is fixed at
    * construction, so evalDerivatives emits the same index set in every
-   * connection state and marks every entry forced.
+   * connection state and marks every entry structural.
    *
    * A trip reported this way is an algebraic event carrying a Jacobian value update rather
    * than a structural one, so the solver's algebraic-restoration threshold governs whether

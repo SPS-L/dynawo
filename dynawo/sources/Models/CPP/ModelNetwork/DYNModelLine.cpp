@@ -590,8 +590,8 @@ ModelLine::evalDerivatives(const double cj) {
   }
 
   if (!dynBus1_) {
-    // Branch contribution: forced so it survives as a structural zero under
-    // patternInvariantTopology, since a state change on this line can zero it.
+    // Branch contribution: marked structural so it is kept as a structural zero
+    // under patternInvariantTopology, since a state change on this line can zero it.
     auto & irDerivatives1 = modelBus1_->derivatives()->getDerivatives(IR_DERIVATIVE);
     irDerivatives1.addValue(ur1YNumGlobal(), ir1_dUr1_, true);
     irDerivatives1.addValue(ui1YNumGlobal(), ir1_dUi1_, true);
@@ -606,8 +606,8 @@ ModelLine::evalDerivatives(const double cj) {
   }
 
   if (!dynBus2_) {
-    // Branch contribution: forced so it survives as a structural zero under
-    // patternInvariantTopology, since a state change on this line can zero it.
+    // Branch contribution: marked structural so it is kept as a structural zero
+    // under patternInvariantTopology, since a state change on this line can zero it.
     auto & irDerivatives2 = modelBus2_->derivatives()->getDerivatives(IR_DERIVATIVE);
     irDerivatives2.addValue(ur1YNumGlobal(), ir2_dUr1_, true);
     irDerivatives2.addValue(ui1YNumGlobal(), ir2_dUi1_, true);

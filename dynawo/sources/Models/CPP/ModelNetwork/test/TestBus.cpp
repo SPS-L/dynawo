@@ -1131,7 +1131,7 @@ TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtPatternInvariance) {
   const int size = 8;
 
   // Closed branch: non-zero coupling into two neighbouring voltages. These are
-  // branch contributions, so they are marked forced, as ModelLine does for its
+  // branch contributions, so they are marked structural, as ModelLine does for its
   // static-bus derivatives.
   bus->derivatives()->reset();
   bus->derivatives()->addDerivative(IR_DERIVATIVE, 0, 1.5, true);
@@ -1142,7 +1142,7 @@ TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtPatternInvariance) {
   smjClosed.init(size, size);
   bus->evalJt(1., 0, smjClosed);
 
-  // Open branch: same indices, values now zero, still forced.
+  // Open branch: same indices, values now zero, still structural.
   bus->derivatives()->reset();
   bus->derivatives()->addDerivative(IR_DERIVATIVE, 0, 0., true);
   bus->derivatives()->addDerivative(IR_DERIVATIVE, 2, 0., true);
@@ -1188,11 +1188,11 @@ TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtFlagOffDropsZeros) {
   ASSERT_EQ(smj.Ap_[2], 0);
 }
 
-TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtFlagOffIgnoresForcedMarks) {
-  // With the flag off, an entry a branch marked forced must still be
-  // emitted through plain addTerm, not addTermForced: useForcedTerms()
+TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtFlagOffIgnoresStructuralMarks) {
+  // With the flag off, an entry a branch marked structural must still be
+  // emitted through plain addTerm, not addStructuralTerm: useStructuralTerms()
   // is gated on the network's patternInvariantTopology_, so a per-entry
-  // forced mark on its own must not survive as a structural zero.
+  // structural mark on its own must not survive as a structural zero.
   powsybl::iidm::Network networkIIDM("test", "test");
   ModelNetwork* network = nullptr;
   std::pair<std::shared_ptr<ModelBusInjected>, std::shared_ptr<VoltageLevelInterfaceIIDM> > p =
@@ -1216,13 +1216,12 @@ TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtFlagOffIgnoresForcedMarks) {
   ASSERT_EQ(smj.Ap_[2], 0);
 }
 
-TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtForcedSelectivity) {
-  // Approach B forces a structural zero only for the entries a branch
-  // contributes, not for every accumulator entry. With one forced and one
-  // unforced zero-valued entry under patternInvariantTopology, only the
-  // forced one may survive: if both survive the behaviour matches the
-  // rejected all-or-nothing approach, if neither survives the forcing is
-  // not reaching emission.
+TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtStructuralSelectivity) {
+  // A structural zero is kept only for the entries a branch contributes, not
+  // for every accumulator entry. With one structural and one non-structural
+  // zero-valued entry under patternInvariantTopology, only the structural one
+  // may be emitted: if both are, every zero in the accumulator is kept; if
+  // neither is, the structural mark is not reaching emission.
   powsybl::iidm::Network networkIIDM("test", "test");
   ModelNetwork* network = nullptr;
   std::pair<std::shared_ptr<ModelBusInjected>, std::shared_ptr<VoltageLevelInterfaceIIDM> > p =

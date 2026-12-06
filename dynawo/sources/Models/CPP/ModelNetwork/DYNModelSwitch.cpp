@@ -291,7 +291,7 @@ ModelSwitch::evalJt(const double /*cj*/, const int rowOffset, SparseMatrix& jt) 
   if (network_->getPatternInvariantTopology() && !network_->isInitModel() && !network_->getIsInitProcess()) {
     // Superset sparsity: both columns always hold the same three entries
     // (bus1, bus2, self) in fixed order so the pattern is invariant across
-    // switch states. Inactive entries hold structural zeros (addTermForced).
+    // switch states. Inactive entries hold structural zeros (addStructuralTerm).
     //   closed, normal       : ur1 - ur2 = 0  -> bus coupling entries active
     //   closed, loop-breaking: irsw - 1  = 0  -> self entry active
     //   open (or bus1 off)   : irsw      = 0  -> self entry active
@@ -299,15 +299,15 @@ ModelSwitch::evalJt(const double /*cj*/, const int rowOffset, SparseMatrix& jt) 
 
     // Column for the real part
     jt.changeCol();
-    jt.addTermForced(modelBus1_->urYNum() + rowOffset, busCoupling ? +1. : 0.);
-    jt.addTermForced(modelBus2_->urYNum() + rowOffset, busCoupling ? -1. : 0.);
-    jt.addTermForced(irYNum_ + rowOffset, busCoupling ? 0. : +1.);
+    jt.addStructuralTerm(modelBus1_->urYNum() + rowOffset, busCoupling ? +1. : 0.);
+    jt.addStructuralTerm(modelBus2_->urYNum() + rowOffset, busCoupling ? -1. : 0.);
+    jt.addStructuralTerm(irYNum_ + rowOffset, busCoupling ? 0. : +1.);
 
     // Column for the imaginary part
     jt.changeCol();
-    jt.addTermForced(modelBus1_->uiYNum() + rowOffset, busCoupling ? +1. : 0.);
-    jt.addTermForced(modelBus2_->uiYNum() + rowOffset, busCoupling ? -1. : 0.);
-    jt.addTermForced(iiYNum_ + rowOffset, busCoupling ? 0. : +1.);
+    jt.addStructuralTerm(modelBus1_->uiYNum() + rowOffset, busCoupling ? +1. : 0.);
+    jt.addStructuralTerm(modelBus2_->uiYNum() + rowOffset, busCoupling ? -1. : 0.);
+    jt.addStructuralTerm(iiYNum_ + rowOffset, busCoupling ? 0. : +1.);
   } else {
     // Default state-dependent sparsity: entries emitted only for the active equation form,
     // so the pattern changes when the switch state changes.

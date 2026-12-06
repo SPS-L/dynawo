@@ -454,13 +454,13 @@ TEST(CommonTest, testSparseMatrix) {
   ASSERT_EQ(1, check_status.info);
 }
 
-TEST(CommonTest, testSparseMatrixAddTermForced) {
+TEST(CommonTest, testSparseMatrixAddStructuralTerm) {
   // stores the term unconditionally, including a zero value
   SparseMatrix smj;
   smj.init(3, 3);
   smj.changeCol();
-  smj.addTermForced(0, 0.0);   // structural zero: stored
-  smj.addTermForced(1, 5.0);   // regular value: stored
+  smj.addStructuralTerm(0, 0.0);   // structural zero: stored
+  smj.addStructuralTerm(1, 5.0);   // regular value: stored
   smj.addTerm(2, 0.0);         // regular addTerm: dropped
   smj.changeCol();
   smj.changeCol();
@@ -479,14 +479,14 @@ TEST(CommonTest, testSparseMatrixAddTermForced) {
   smj2.init(2, 2);
   smj2.changeCol();
   const double zero = 0.0;
-  smj2.addTermForced(0, 1. / zero);
+  smj2.addStructuralTerm(0, 1. / zero);
   smj2.changeCol();
   ASSERT_EQ(smj2.withoutInf(), false);
 
   SparseMatrix smj3;
   smj3.init(2, 2);
   smj3.changeCol();
-  smj3.addTermForced(0, nan(""));
+  smj3.addStructuralTerm(0, nan(""));
   smj3.changeCol();
   ASSERT_EQ(smj3.withoutNan(), false);
 }

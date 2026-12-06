@@ -83,7 +83,7 @@ SparseMatrix::addTerm(const int row, const double val) {
 }
 
 void
-SparseMatrix::addTermForced(const int row, const double val) {
+SparseMatrix::addStructuralTerm(const int row, const double val) {
   assert(row < nbRow_);
   // To deal with exploding matrix sizes
   if (nbTerm_ >= currentMaxTerm_) increaseReserve();

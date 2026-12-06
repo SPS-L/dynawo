@@ -116,7 +116,7 @@ class ModelLine : public ModelQuadripole {
    * ir1_dUr1()), without adding or removing an index, so with superset
    * sparsity the Jacobian pattern is unchanged. A dynamic bus side or the
    * dynamic line model emits some terms through plain addTerm rather than
-   * addTermForced, and some of those terms are exact zero outside CLOSED,
+   * addStructuralTerm, and some of those terms are exact zero outside CLOSED,
    * so a state change there drops columns and must force a Jacobian
    * rebuild.
    *

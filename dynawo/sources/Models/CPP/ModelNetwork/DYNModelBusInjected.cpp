@@ -598,7 +598,7 @@ ModelBusInjected::evalCalculatedVarI(unsigned numCalculatedVar) const {
 }
 
 bool
-ModelBusInjected::useForcedTerms() const {
+ModelBusInjected::useStructuralTerms() const {
   return network_->getPatternInvariantTopology()
       && !network_->isInitModel() && !network_->getIsInitProcess();
 }
@@ -619,11 +619,11 @@ ModelBusInjected::evalJt(const double /*cj*/, const int rowOffset, SparseMatrix&
     jt.changeCol();
   } else {
     // Superset sparsity: with patternInvariantTopology, only the accumulated
-    // bus derivative entries a branch contributes are forced to survive as
-    // structural zeros; every other component's zero-valued entries continue
+    // bus derivative entries a branch contributes are kept as structural
+    // zeros; every other component's zero-valued entries continue
     // to be dropped. Initialization is excluded for the same reason as in
     // ModelSwitch::evalJt.
-    const bool forced = useForcedTerms();
+    const bool structuralTerms = useStructuralTerms();
 
     // Column for the real part of the node current
     // ----------------------------------
@@ -631,10 +631,10 @@ ModelBusInjected::evalJt(const double /*cj*/, const int rowOffset, SparseMatrix&
     jt.changeCol();
     const auto& irDerivativesValues = derivatives_->getValues(IR_DERIVATIVE);
     const auto& irDerivativesIndices = derivatives_->getIndices(IR_DERIVATIVE);
-    const auto& irDerivativesForced = derivatives_->getForced(IR_DERIVATIVE);
+    const auto& irDerivativesStructural = derivatives_->getStructural(IR_DERIVATIVE);
     for (unsigned int i = 0 ; i < irDerivativesIndices.size(); ++i) {
-      if (forced && irDerivativesForced[i])
-        jt.addTermForced(irDerivativesIndices[i] + rowOffset, irDerivativesValues[i]);
+      if (structuralTerms && irDerivativesStructural[i])
+        jt.addStructuralTerm(irDerivativesIndices[i] + rowOffset, irDerivativesValues[i]);
       else
         jt.addTerm(irDerivativesIndices[i] + rowOffset, irDerivativesValues[i]);
     }
@@ -645,10 +645,10 @@ ModelBusInjected::evalJt(const double /*cj*/, const int rowOffset, SparseMatrix&
     jt.changeCol();
     const auto& iiDerivativesValues = derivatives_->getValues(II_DERIVATIVE);
     const auto& iiDerivativesIndices = derivatives_->getIndices(II_DERIVATIVE);
-    const auto& iiDerivativesForced = derivatives_->getForced(II_DERIVATIVE);
+    const auto& iiDerivativesStructural = derivatives_->getStructural(II_DERIVATIVE);
     for (unsigned int i = 0 ; i < iiDerivativesIndices.size(); ++i) {
-      if (forced && iiDerivativesForced[i])
-        jt.addTermForced(iiDerivativesIndices[i] + rowOffset, iiDerivativesValues[i]);
+      if (structuralTerms && iiDerivativesStructural[i])
+        jt.addStructuralTerm(iiDerivativesIndices[i] + rowOffset, iiDerivativesValues[i]);
       else
         jt.addTerm(iiDerivativesIndices[i] + rowOffset, iiDerivativesValues[i]);
     }
