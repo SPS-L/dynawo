@@ -1393,7 +1393,7 @@ tripLine(ModelLine& line) {
   std::vector<double> f(line.sizeF(), 0.);
   std::vector<double> z(line.sizeZ(), 0.);
   std::unique_ptr<bool[]> zConnected(new bool[line.sizeZ()]);
-  for (unsigned i = 0; i < line.sizeZ(); ++i)
+  for (int i = 0; i < line.sizeZ(); ++i)
     zConnected[i] = true;
   std::vector<state_g> g(line.sizeG(), NO_ROOT);
   line.setReferenceG(g.data(), 0);
