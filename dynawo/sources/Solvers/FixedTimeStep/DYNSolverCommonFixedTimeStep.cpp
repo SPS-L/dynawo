@@ -464,9 +464,10 @@ SolverCommonFixedTimeStep::reinit() {
   // With minimumModeChangeTypeForAlgebraicRestoration set to NONE every mode change is left to the next
   // time step, as one below the threshold is: that step starts from the pre-event values under the new
   // discrete state and solves the whole system, algebraic equations included. For a mode that changes
-  // the Jacobian, handleRoot has already forced a new one for that step.
+  // the Jacobian, handleRoot has already forced a new one for that step. Only those modes are logged,
+  // an ordinary algebraic mode change being too frequent to report one by one.
   if (algebraicRestorationDisabled_) {
-    if (modeChangeType >= ALGEBRAIC_MODE)
+    if (modeChangeType >= ALGEBRAIC_J_UPDATE_MODE)
       Trace::info() << DYNLog(SolverFixedTimeStepAlgebraicRestorationSkipped, tSolve_, modeChangeType2Str(modeChangeType)) << Trace::endline;
     return;
   }
