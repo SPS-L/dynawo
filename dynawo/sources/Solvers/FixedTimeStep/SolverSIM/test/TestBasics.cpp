@@ -51,7 +51,7 @@ INIT_XML_DYNAWO;
 namespace DYN {
 
 static SolverFactory::SolverPtr initSolver(bool optimizeAlgebraicResidualsEvaluations, bool skipNR, bool enableSilentZ,
-    bool skipAlgebraicRestoration = false) {
+    bool noAlgebraicRestoration = false) {
   // Solver
   SolverFactory::SolverPtr solver = SolverFactory::createSolverFromLib("../dynawo_SolverSIM" + std::string(sharedLibraryExtension()));
 
@@ -63,7 +63,8 @@ static SolverFactory::SolverPtr initSolver(bool optimizeAlgebraicResidualsEvalua
   params->addParameter(parameters::ParameterFactory::newParameter("optimizeAlgebraicResidualsEvaluations", optimizeAlgebraicResidualsEvaluations));
   params->addParameter(parameters::ParameterFactory::newParameter("skipNRIfInitialGuessOK", skipNR));
   params->addParameter(parameters::ParameterFactory::newParameter("enableSilentZ", enableSilentZ));
-  params->addParameter(parameters::ParameterFactory::newParameter("skipAlgebraicRestoration", skipAlgebraicRestoration));
+  if (noAlgebraicRestoration)
+    params->addParameter(parameters::ParameterFactory::newParameter("minimumModeChangeTypeForAlgebraicRestoration", std::string("NONE")));
   solver->setParameters(params);
 
   return solver;
@@ -138,8 +139,8 @@ static std::shared_ptr<Model> initModel(const double& tStart, Modeler modeler, b
 
 static std::pair<SolverFactory::SolverPtr, std::shared_ptr<Model> > initSolverAndModel(std::string dydFileName, std::string iidmFileName,
  std::string parFileName, const double& tStart, const double& tStop, bool optimizeAlgebraicResidualsEvaluations = true, bool skipNR = true,
- bool skipAlgebraicRestoration = false) {
-  SolverFactory::SolverPtr solver = initSolver(optimizeAlgebraicResidualsEvaluations, skipNR, true, skipAlgebraicRestoration);
+ bool noAlgebraicRestoration = false) {
+  SolverFactory::SolverPtr solver = initSolver(optimizeAlgebraicResidualsEvaluations, skipNR, true, noAlgebraicRestoration);
 
   // DYD
   boost::shared_ptr<DynamicData> dyd(new DynamicData());
@@ -517,11 +518,11 @@ TEST(SimulationTest, testSolverSIMAlgebraicMode) {
   }
 }
 
-TEST(SimulationTest, testSolverSIMSkipAlgebraicRestoration) {
+TEST(SimulationTest, testSolverSIMNoAlgebraicRestoration) {
   // Same case as testSolverSIMAlgebraicMode: a bus opens at t = 2 and raises ALGEBRAIC_J_UPDATE_MODE,
-  // which reaches the default restoration threshold. With skipAlgebraicRestoration the restoration
-  // does not run, so reinit leaves the values of the event step unchanged, and the next time step
-  // solves the whole system from them.
+  // which reaches the default restoration threshold. With minimumModeChangeTypeForAlgebraicRestoration
+  // set to NONE the restoration does not run, so reinit leaves the values of the event step unchanged,
+  // and the next time step solves the whole system from them.
   const double tStart = 0.;
   const double tStop = 3.;
   std::pair<SolverFactory::SolverPtr, std::shared_ptr<Model> > p = initSolverAndModel("jobs/solverTestDelta.dyd",
@@ -1068,7 +1069,6 @@ TEST(ParametersTest, testParameters) {
   params->addParameter(parameters::ParameterFactory::newParameter("optimizeReinitAlgebraicResidualsEvaluations", false));
   params->addParameter(parameters::ParameterFactory::newParameter("skipNRIfInitialGuessOK", false));
   params->addParameter(parameters::ParameterFactory::newParameter("minimumModeChangeTypeForAlgebraicRestoration", std::string("ALGEBRAIC_J_UPDATE")));
-  params->addParameter(parameters::ParameterFactory::newParameter("skipAlgebraicRestoration", false));
   params->addParameter(parameters::ParameterFactory::newParameter("order1Prediction", false));
   params->addParameter(parameters::ParameterFactory::newParameter("printResiduals", false));
   params->addParameter(parameters::ParameterFactory::newParameter("printUnstableRoot", false));
@@ -1076,7 +1076,7 @@ TEST(ParametersTest, testParameters) {
   params->addParameter(parameters::ParameterFactory::newParameter("multipleStrategiesForAlgebraicRestoration", false));
   ASSERT_NO_THROW(solver->setParametersFromPARFile(params));
   ASSERT_NO_THROW(solver->setSolverParameters());
-  ASSERT_EQ(solver->getParametersMap().size(), 46);
+  ASSERT_EQ(solver->getParametersMap().size(), 45);
 }
 
 TEST(ParametersTest, testParametersInit) {
@@ -1127,7 +1127,7 @@ TEST(ParametersTest, testParametersInit) {
   params->addParameter(parameters::ParameterFactory::newParameter("multipleStrategiesForAlgebraicRestoration", false));
   ASSERT_NO_THROW(solver->setParametersFromPARFile(params));
   ASSERT_NO_THROW(solver->setSolverParameters());
-  ASSERT_EQ(solver->getParametersMap().size(), 46);
+  ASSERT_EQ(solver->getParametersMap().size(), 45);
 }
 
 TEST(SimulationTest, testSolverSIMTestPredictionOrder1) {

@@ -48,7 +48,8 @@ INIT_XML_DYNAWO;
 
 namespace DYN {
 
-static SolverFactory::SolverPtr initSolver(bool enableSilentZ = true, bool activateAlternativeStrategiesOnDivergence = false) {
+static SolverFactory::SolverPtr initSolver(bool enableSilentZ = true, bool activateAlternativeStrategiesOnDivergence = false,
+    bool noAlgebraicRestoration = false) {
   // Solver
   SolverFactory::SolverPtr solver = SolverFactory::createSolverFromLib("../dynawo_SolverIDA" + std::string(sharedLibraryExtension()));
 
@@ -79,6 +80,8 @@ static SolverFactory::SolverPtr initSolver(bool enableSilentZ = true, bool activ
     params->addParameter(parameters::ParameterFactory::newParameter("activateTimeScaledURound", true));
     params->addParameter(parameters::ParameterFactory::newParameter("timeScaledURoundPrecision", 1e-6));
   }
+  if (noAlgebraicRestoration)
+    params->addParameter(parameters::ParameterFactory::newParameter("minimumModeChangeTypeForAlgebraicRestoration", std::string("NONE")));
   solver->setParameters(params);
 
   return solver;
@@ -768,4 +771,11 @@ TEST(SimulationTest, testSolverIDAInit) {
   ASSERT_THROW_DYNAWO(solver->init(model, 0, 0), Error::SUNDIALS_ERROR, KeyError_t::SolverFuncErrorIDA);
 }
 
+
+TEST(SimulationTest, testSolverIDARejectsNoAlgebraicRestoration) {
+  // IDA restarts after a mode change from the values the algebraic restoration gives,
+  // so minimumModeChangeTypeForAlgebraicRestoration cannot be NONE.
+  ASSERT_THROW_DYNAWO(initSolver(true, false, true), Error::GENERAL, KeyError_t::SolverIDAAlgebraicRestorationRequired);
+  ASSERT_NO_THROW(initSolver(true, false, false));
+}
 }  // namespace DYN
