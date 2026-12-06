@@ -1220,7 +1220,7 @@ TEST(SimulationTest, testSolverSIMTestPredictionOrder0) {
   ASSERT_DOUBLE_EQUALS_DYNAWO(yp[0], -0.980296);
 }
 
-TEST(SimulationTest, testSolverSIMPatternInvariantTopologyDowngrade) {
+TEST(SimulationTest, testSolverSIMPatternInvariantTopologyOn) {
   const double tStart = 0.;
   const double tStop = 5.;
   std::pair<SolverFactory::SolverPtr, std::shared_ptr<Model> > p = initSolverAndModel("jobs/solverTestSwitch.dyd",
@@ -1232,11 +1232,12 @@ TEST(SimulationTest, testSolverSIMPatternInvariantTopologyDowngrade) {
   // step to just before the event at t=2 (same cadence as testSolverSIMAlgebraicMode)
   solver->solve(tStop, tCurrent);
   ASSERT_DOUBLE_EQUALS_DYNAWO(tCurrent, 1.);
-  // the step where the switch event fires: voltage-level-internal topology change,
-  // par opts in (patternInvariantTopology=true) -> downgraded severity
+  // the step where the switch event fires: a voltage-level-internal topology change
+  // keeps the full J-update severity with patternInvariantTopology=true, which only
+  // changes the Jacobian entries the network emits, not the mode the event reports
   solver->solve(tStop, tCurrent);
   ASSERT_EQ(solver->getState().getFlags(ModeChange), true);
-  ASSERT_EQ(model->getModeChangeType(), ALGEBRAIC_J_VALUES_MODE);
+  ASSERT_EQ(model->getModeChangeType(), ALGEBRAIC_J_UPDATE_MODE);
   ASSERT_DOUBLE_EQUALS_DYNAWO(tCurrent, 2.);
 }
 

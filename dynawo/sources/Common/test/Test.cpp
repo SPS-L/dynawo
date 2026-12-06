@@ -554,16 +554,8 @@ TEST(CommonTest, testQuoteShellArgument) {
 
 TEST(CommonTest, testModeChangeTypeOrdering) {
   // The solvers compare modes with < and >, and aggregate with a maximum.
-  // ALGEBRAIC_J_VALUES_MODE must sit strictly between the two algebraic levels.
   ASSERT_LT(NO_MODE, DIFFERENTIAL_MODE);
   ASSERT_LT(DIFFERENTIAL_MODE, ALGEBRAIC_MODE);
-  ASSERT_LT(ALGEBRAIC_MODE, ALGEBRAIC_J_VALUES_MODE);
-  ASSERT_LT(ALGEBRAIC_J_VALUES_MODE, ALGEBRAIC_J_UPDATE_MODE);
-}
-
-TEST(CommonTest, testModeChangeType2StrCoversNewValue) {
-  ASSERT_EQ(modeChangeType2Str(ALGEBRAIC_MODE), "Algebraic mode change");
-  ASSERT_EQ(modeChangeType2Str(ALGEBRAIC_J_VALUES_MODE), "Algebraic mode (with J value update) change");
-  ASSERT_EQ(modeChangeType2Str(ALGEBRAIC_J_UPDATE_MODE), "Algebraic mode (with J recalculation) change");
+  ASSERT_LT(ALGEBRAIC_MODE, ALGEBRAIC_J_UPDATE_MODE);
 }
 }  // namespace DYN

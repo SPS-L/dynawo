@@ -234,13 +234,11 @@ class StubStateChangeComponent : public NetworkComponent {
   void initSize() override { }
 };
 
-TEST(ModelsModelNetwork, ModelNetworkVoltageLevelNodeBreakerPromotionIsDowngradable) {
+TEST(ModelsModelNetwork, ModelNetworkVoltageLevelNodeBreakerPromotion) {
   // NODE_BREAKER voltage level: a nested STATE_CHANGE is promoted to
-  // TOPO_CHANGE (ModelVoltageLevel::evalState) and the voltage level is
-  // classified downgradable, so non-switch events inside a voltage level
-  // (loads, generators, shunts) reach the same ALGEBRAIC_MODE path as
-  // switch events (covered end-to-end by
-  // testSolverSIMPatternInvariantTopologyDowngrade).
+  // TOPO_CHANGE (ModelVoltageLevel::evalState), so non-switch events inside
+  // a voltage level (loads, generators, shunts) reach the same
+  // ALGEBRAIC_J_UPDATE_MODE path as switch events.
   powsybl::iidm::Network networkNB("testNB", "testNB");
   powsybl::iidm::Substation& sNB = networkNB.newSubstation().setId("S_NB").add();
   powsybl::iidm::VoltageLevel& vlNBIIDM = sNB.newVoltageLevel()
@@ -254,7 +252,6 @@ TEST(ModelsModelNetwork, ModelNetworkVoltageLevelNodeBreakerPromotionIsDowngrada
   std::shared_ptr<ModelVoltageLevel> vlNB = std::make_shared<ModelVoltageLevel>(vlNBItf);
   vlNB->addComponent(std::make_shared<StubStateChangeComponent>());
   ASSERT_EQ(vlNB->evalState(0.), NetworkComponent::TOPO_CHANGE);
-  ASSERT_TRUE(vlNB->hasPatternInvariantTopologyChange());
 
   // BUS_BREAKER contrast: the same nested STATE_CHANGE is NOT promoted.
   powsybl::iidm::Network networkBB("testBB", "testBB");
@@ -789,19 +786,6 @@ TEST(ModelsModelNetwork, ModelNetworkLoadJt) {
   ASSERT_NO_THROW(loadInit->evalJt(1., 0, smjInit));
   ASSERT_EQ(smjInit.nbElem(), 0);
   delete[] zConnected;
-}
-
-TEST(ModelsModelNetwork, ModelNetworkHasPatternInvariantTopologyChange) {
-  powsybl::iidm::Network networkIIDM("test", "test");
-  auto tuple = createModelLoad(false, false, networkIIDM);
-  std::shared_ptr<ModelLoad> load = std::get<0>(tuple);
-  std::shared_ptr<ModelVoltageLevel> vl = std::get<1>(tuple);
-
-  // Voltage levels contain switches/buses whose Jacobian pattern is invariant
-  // with superset sparsity: their topology changes are downgradable.
-  ASSERT_TRUE(vl->hasPatternInvariantTopologyChange());
-  // Every other component keeps the structural default.
-  ASSERT_FALSE(load->hasPatternInvariantTopologyChange());
 }
 
 }  // namespace DYN

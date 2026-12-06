@@ -1122,28 +1122,14 @@ ModelNetwork::evalMode(const double t) {
    *     1. State or topological change on the network (given by the evalState method)
    *     2. Short-circuit on a bus (given by the evalNodeFault method)
    */
-  bool topoChangeStructural = false;
-  bool topoChangePatternInvariant = false;
+  bool topoChange = false;
   bool stateChange = false;
   modeChangeType_t modeChangeType = NO_MODE;
 
   for (const auto& component : getComponents()) {
     switch (component->evalState(t)) {
     case NetworkComponent::TOPO_CHANGE:
-      // Voltage-level-internal events (switches, buses, injection connection
-      // changes) keep an invariant Jacobian pattern with superset sparsity.
-      // A line trip between two ordinary buses on the plain static line
-      // model qualifies for the same reason, and so does a two-winding
-      // transformer trip in any configuration. Other structural component
-      // types, such as lines with a dynamic bus side or the dynamic line
-      // model, dangling lines, HVDC links, three-winding transformers and
-      // bridge quadripoles, are not covered by
-      // hasPatternInvariantTopologyChange() and need a J update.
-      if (patternInvariantTopology_ && component->hasPatternInvariantTopologyChange()) {
-        topoChangePatternInvariant = true;
-      } else {
-        topoChangeStructural = true;
-      }
+      topoChange = true;
       break;
     case NetworkComponent::STATE_CHANGE:
       stateChange = true;
@@ -1154,12 +1140,8 @@ ModelNetwork::evalMode(const double t) {
   }
 
   // recalculate admittance matrix and reevaluate connectivity
-  if (topoChangeStructural) {
+  if (topoChange) {
     modeChangeType = ALGEBRAIC_J_UPDATE_MODE;
-  } else if (topoChangePatternInvariant) {
-    // The Jacobian's values move with the switch state; its pattern does not, because the
-    // superset sparsity holds it fixed. The solver needs new values, not a new analysis.
-    modeChangeType = ALGEBRAIC_J_VALUES_MODE;
   } else if (stateChange) {
     modeChangeType = ALGEBRAIC_MODE;
   }

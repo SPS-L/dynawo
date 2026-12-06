@@ -1383,40 +1383,77 @@ TEST(ModelsModelNetwork, ModelNetworkLineJt) {
   ASSERT_EQ(smjInit.nbElem(), 0);
 }
 
-TEST(ModelsModelNetwork, ModelNetworkLineHasPatternInvariantTopologyChange) {
-  // A line trip leaves the bus Jacobian pattern fixed under superset
-  // sparsity, so it is downgradable; the base class default is false.
-  const std::unique_ptr<ModelLine> line = createModelLine(false, false).first;
-  ASSERT_TRUE(line->hasPatternInvariantTopologyChange());
+// Wire the line's buffers, open the line (created CLOSED) through its discrete
+// variable and return what evalZ and evalState report for the trip.
+static std::pair<NetworkComponent::StateChange_t, NetworkComponent::StateChange_t>
+tripLine(ModelLine& line) {
+  line.initSize();
+  std::vector<double> y(line.sizeY(), 0.);
+  std::vector<double> yp(line.sizeY(), 0.);
+  std::vector<double> f(line.sizeF(), 0.);
+  std::vector<double> z(line.sizeZ(), 0.);
+  std::unique_ptr<bool[]> zConnected(new bool[line.sizeZ()]);
+  for (unsigned i = 0; i < line.sizeZ(); ++i)
+    zConnected[i] = true;
+  std::vector<state_g> g(line.sizeG(), NO_ROOT);
+  line.setReferenceG(g.data(), 0);
+  line.setReferenceZ(z.data(), zConnected.get(), 0);
+  line.setReferenceY(y.data(), yp.data(), f.data(), 0, 0);
+  z[0] = OPEN;
+  z[1] = line.getCurrentLimitsDesactivate();
+  const NetworkComponent::StateChange_t zChange = line.evalZ(0., false);
+  const NetworkComponent::StateChange_t stateChange = line.evalState(0.);
+  return std::make_pair(zChange, stateChange);
 }
 
-TEST(ModelsModelNetwork, ModelNetworkLineHasPatternInvariantTopologyChangeDynamicBus1) {
-  // With a dynamic bus on side 1, evalJt's ir1_dUr2_/ir1_dUi2_ cross-bus
-  // terms are exact zero outside CLOSED and go through plain addTerm, so a
-  // CLOSED to open transition really does drop columns; not downgradable.
-  const std::unique_ptr<ModelLine> line = createModelLine(false, false, true, true, true, false).first;
-  ASSERT_FALSE(line->hasPatternInvariantTopologyChange());
-}
-
-TEST(ModelsModelNetwork, ModelNetworkLineHasPatternInvariantTopologyChangeDynamicBus2) {
-  // Same reasoning as side 1, mirrored onto side 2's dynBus2_ branch.
-  const std::unique_ptr<ModelLine> line = createModelLine(false, false, true, true, false, true).first;
-  ASSERT_FALSE(line->hasPatternInvariantTopologyChange());
-}
-
-TEST(ModelsModelNetwork, ModelNetworkLineHasPatternInvariantTopologyChangeDynamicLineModel) {
-  // With the dynamic line model, evalJt emits 1 column per branch equation
-  // outside CLOSED against 2 when CLOSED, and evalDerivatives returns
-  // early outside CLOSED so the bus accumulator never even receives the
-  // indices; not downgradable.
-  const std::unique_ptr<ModelLine> line = createModelLine(false, false).first;
-  std::vector<ParameterModeler> parameters;
-  line->defineParameters(parameters);
-  std::unordered_map<std::string, ParameterModeler> parametersModels;
-  parameters[1].setValue<bool>(true, PAR);
-  parametersModels.insert(std::make_pair(parameters[1].getName(), parameters[1]));
-  line->setSubModelParameters(parametersModels);
-  ASSERT_FALSE(line->hasPatternInvariantTopologyChange());
+TEST(ModelsModelNetwork, ModelNetworkLineTripIsTopologyChangeInEveryConfiguration) {
+  // A line trip is a topology change whatever the line's configuration, and
+  // ModelNetwork::evalMode reports every topology change as
+  // ALGEBRAIC_J_UPDATE_MODE. With patternInvariantTopology the plain static
+  // line keeps its bus derivative entries as structural terms, so the
+  // Jacobian pattern the solver compares is unchanged; the dynamic
+  // configurations below do not, and the solver sees their pattern change.
+  {
+    const auto p = createModelLine(false, false);  // keeps the voltage level alive
+    const std::unique_ptr<ModelLine>& line = p.first;
+    const auto changes = tripLine(*line);
+    ASSERT_EQ(changes.first, NetworkComponent::TOPO_CHANGE);
+    ASSERT_EQ(changes.second, NetworkComponent::TOPO_CHANGE);
+    ASSERT_EQ(line->getConnectionState(), OPEN);
+  }
+  {
+    // Dynamic bus on side 1
+    const auto p = createModelLine(false, false, true, true, true, false);  // keeps the voltage level alive
+    const std::unique_ptr<ModelLine>& line = p.first;
+    const auto changes = tripLine(*line);
+    ASSERT_EQ(changes.first, NetworkComponent::TOPO_CHANGE);
+    ASSERT_EQ(changes.second, NetworkComponent::TOPO_CHANGE);
+    ASSERT_EQ(line->getConnectionState(), OPEN);
+  }
+  {
+    // Dynamic bus on side 2
+    const auto p = createModelLine(false, false, true, true, false, true);  // keeps the voltage level alive
+    const std::unique_ptr<ModelLine>& line = p.first;
+    const auto changes = tripLine(*line);
+    ASSERT_EQ(changes.first, NetworkComponent::TOPO_CHANGE);
+    ASSERT_EQ(changes.second, NetworkComponent::TOPO_CHANGE);
+    ASSERT_EQ(line->getConnectionState(), OPEN);
+  }
+  {
+    // Dynamic line model
+    const auto p = createModelLine(false, false);  // keeps the voltage level alive
+    const std::unique_ptr<ModelLine>& line = p.first;
+    std::vector<ParameterModeler> parameters;
+    line->defineParameters(parameters);
+    std::unordered_map<std::string, ParameterModeler> parametersModels;
+    parameters[1].setValue<bool>(true, PAR);
+    parametersModels.insert(std::make_pair(parameters[1].getName(), parameters[1]));
+    line->setSubModelParameters(parametersModels);
+    const auto changes = tripLine(*line);
+    ASSERT_EQ(changes.first, NetworkComponent::TOPO_CHANGE);
+    ASSERT_EQ(changes.second, NetworkComponent::TOPO_CHANGE);
+    ASSERT_EQ(line->getConnectionState(), OPEN);
+  }
 }
 
 }  // namespace DYN

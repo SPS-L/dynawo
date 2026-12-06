@@ -477,7 +477,7 @@ class ModelNetwork : public ModelCPP, private boost::noncopyable {
   bool withNodeBreakerTopology_;  ///< whether at least one voltageLevel has node breaker topology view
   bool deactivateZeroCrossingFunctions_;  ///< whether we use root functions
   std::string simulatedSubnetworkMustInclude_;  ///< optional bus name to decide which connex component is to be simulated
-  bool patternInvariantTopology_;  ///< invariant branch sparsity + topology-event downgrade; param "patternInvariantTopology", default false
+  bool patternInvariantTopology_;  ///< emit switch and branch Jacobian entries in every connection state; param "patternInvariantTopology", default false
   unsigned evaluationThreads_;  ///< thread count for model evaluation; param "networkEvaluationThreads", default 1
 
   std::unique_ptr<ModelBusContainer> busContainer_;  ///< all network buses
