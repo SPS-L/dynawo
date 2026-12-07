@@ -109,6 +109,19 @@ class SparseMatrix {
   void addTerm(const int row, const double val);
 
   /**
+   * @brief add a structural term in the matrix
+   *
+   * A structural term is a structural dependency of the equations: it is
+   * written even when its value is zero, so the sparsity pattern holds it in
+   * every state of the model. Used for a Jacobian entry that is numerically
+   * zero in the current state but nonzero in another one.
+   *
+   * @param row row of the term in the matrix
+   * @param val value to add in the matrix (may be zero)
+   */
+  void addStructuralTerm(const int row, const double val);
+
+  /**
    * @brief print the Frobenius norm of the matrix
    *
    * @return value of the Frobenius norm of the matrix
