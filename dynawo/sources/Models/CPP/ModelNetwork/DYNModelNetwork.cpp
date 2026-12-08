@@ -133,7 +133,8 @@ calculatedVarBuffer_(NULL),
 isInit_(false) ,
 isInitModel_(false),
 withNodeBreakerTopology_(false),
-deactivateZeroCrossingFunctions_(false) {
+deactivateZeroCrossingFunctions_(false),
+evaluationThreads_(1) {
   busContainer_.reset(new ModelBusContainer());
 }
 
@@ -794,6 +795,7 @@ ModelNetwork::initializeStaticData() {
   for (const auto& component : getComponents()) {
     component->init(yNum);
   }
+  checkComponentLayout();
 }
 
 void
@@ -998,21 +1000,56 @@ ModelNetwork::initSubBuffers() {
   }
 }
 
+namespace {
+bool leadsWithVoltageLevels(const std::vector<std::shared_ptr<NetworkComponent> >& components,
+                            const std::vector<std::shared_ptr<ModelVoltageLevel> >& vLevels) {
+  if (components.size() < vLevels.size())
+    return false;
+  for (std::size_t i = 0; i < vLevels.size(); ++i) {
+    if (components[i].get() != vLevels[i].get())
+      return false;
+  }
+  return true;
+}
+}  // namespace
+
+void
+ModelNetwork::checkComponentLayout() const {
+  if (!leadsWithVoltageLevels(components_, vLevelComponents_))
+    throw DYNError(Error::MODELER, NetworkComponentLayoutError, "simulation");
+  if (!leadsWithVoltageLevels(initComponents_, vLevelInitComponents_))
+    throw DYNError(Error::MODELER, NetworkComponentLayoutError, "initialization");
+}
+
 void
 ModelNetwork::evalF(double /*t*/, const propertyF_t type) {
 #if defined(_DEBUG_) || defined(PRINT_TIMERS)
   Timer timer("ModelNetwork::evalF");
 #endif
 
+  const std::vector<std::shared_ptr<ModelVoltageLevel> >& vLevels = getVoltageLevels();
+  const std::vector<std::shared_ptr<NetworkComponent> >& components = getComponents();
+  const int nbVLevels = static_cast<int>(vLevels.size());
+  const int nbComponents = static_cast<int>(components.size());
+
   if (type != DIFFERENTIAL_EQ) {
     // compute nodal current injections (convention: > 0 if the current goes out of the node)
-    busContainer_->resetInjections();
+    busContainer_->resetInjections(effectiveThreads(busContainer_->getNbBuses()));
 
 #if defined(_DEBUG_) || defined(PRINT_TIMERS)
     Timer* timer2 = new Timer("ModelNetwork::evalF_evalNodeInjection");
 #endif
-    for (const auto& component : getComponents())
-      component->evalNodeInjection();
+    // A voltage level's members connect only to buses of that voltage level,
+    // so two voltage levels never accumulate into the same bus.
+    parallelFor(nbVLevels, effectiveThreads(vLevels.size()), [&vLevels](const int i) {
+      vLevels[i]->evalNodeInjection();
+    });
+
+    // Branches connect buses of different voltage levels and are evaluated serially, after the
+    // voltage levels. They follow the voltage levels in the component vector (checked by
+    // checkComponentLayout at initialization).
+    for (int i = nbVLevels; i < nbComponents; ++i)
+      components[i]->evalNodeInjection();
 
 #if defined(_DEBUG_) || defined(PRINT_TIMERS)
     delete timer2;
@@ -1023,8 +1060,12 @@ ModelNetwork::evalF(double /*t*/, const propertyF_t type) {
 #if defined(_DEBUG_) || defined(PRINT_TIMERS)
   Timer* timer3 = new Timer("ModelNetwork::evalF_evalF");
 #endif
-  for (const auto& component : getComponents())
-    component->evalF(type);
+  // Each component writes only to its own slice of fLocal_. ModelLoad::evalF also writes U_, UPu_,
+  // U2Pu_ and currentUStatus_ of its bus through ModelBusInjected::getCurrentU; a load and its bus
+  // belong to the same voltage level, so these writes stay within one iteration.
+  parallelFor(nbComponents, effectiveThreads(components.size()), [&components, type](const int i) {
+    components[i]->evalF(type);
+  });
 #if defined(_DEBUG_) || defined(PRINT_TIMERS)
   delete timer3;
 #endif
@@ -1269,6 +1310,7 @@ ModelNetwork::defineParameters(vector<ParameterModeler>& parameters) {
   parameters.push_back(ParameterModeler("startingPointMode", VAR_TYPE_STRING, EXTERNAL_PARAMETER));
   parameters.push_back(ParameterModeler("deactivate_zero_crossing_functions", VAR_TYPE_BOOL, EXTERNAL_PARAMETER));
   parameters.push_back(ParameterModeler("simulated_subnetwork_must_include", VAR_TYPE_STRING, EXTERNAL_PARAMETER));
+  parameters.push_back(ParameterModeler("networkEvaluationThreads", VAR_TYPE_INT, EXTERNAL_PARAMETER));
 
   for (const auto& component : getComponents()) {
     component->defineNonGenericParameters(parameters);
@@ -1345,6 +1387,12 @@ ModelNetwork::setSubModelParameters() {
   if (param2.hasValue())
     simulatedSubnetworkMustInclude_ = param2.getValue<string>();
 
+  const auto& networkEvaluationThreads = findParameter("networkEvaluationThreads", false);
+  evaluationThreads_ = 1;
+  if (networkEvaluationThreads.hasValue()) {
+    const int requested = networkEvaluationThreads.getValue<int>();
+    evaluationThreads_ = (requested > 0) ? static_cast<unsigned>(requested) : 1;
+  }
   for (const auto& component : getComponents())
     component->setSubModelParameters(parametersDynamic_);
 }

@@ -23,6 +23,7 @@
 #ifndef MODELS_CPP_MODELNETWORK_DYNMODELNETWORK_H_
 #define MODELS_CPP_MODELNETWORK_DYNMODELNETWORK_H_
 
+#include <cstddef>
 #include <memory>
 
 #include <boost/shared_ptr.hpp>
@@ -30,6 +31,7 @@
 
 #include "DYNModelCPP.h"
 #include "DYNSubModelFactory.h"
+#include "DYNParallelEvaluation.h"
 
 namespace DYN {
 class ModelBusContainer;
@@ -280,6 +282,39 @@ class ModelNetwork : public ModelCPP, private boost::noncopyable {
   }
 
   /**
+   * @brief get the configured thread count for model evaluation
+   * @return the configured thread count
+   */
+  inline unsigned getEvaluationThreads() const {
+    return evaluationThreads_;
+  }
+
+  /**
+   * @brief set the thread count for model evaluation
+   *
+   * The value is normally read from the "networkEvaluationThreads" parameter.
+   *
+   * @param evaluationThreads thread count, 1 meaning serial
+   */
+  inline void setEvaluationThreads(const unsigned evaluationThreads) {
+    evaluationThreads_ = evaluationThreads;
+  }
+
+  /**
+   * @brief thread count to use for a region of a given size
+   *
+   * Returns 1 (serial) when the configured thread count is 1 or nbTasks is
+   * below parallelEvaluationMinTasks; otherwise returns the configured
+   * thread count.
+   *
+   * @param nbTasks number of iterations the region will run
+   * @return the thread count to use for this region
+   */
+  inline unsigned effectiveThreads(const std::size_t nbTasks) const {
+    return (evaluationThreads_ > 1 && nbTasks >= parallelEvaluationMinTasks) ? evaluationThreads_ : 1;
+  }
+
+  /**
    * @copydoc ModelCPP::initParams()
    */
   void initParams() override;
@@ -405,6 +440,14 @@ class ModelNetwork : public ModelCPP, private boost::noncopyable {
   */
   void printInternalParameters(std::ofstream& fstream) const override;
 
+  /**
+   * @brief check that the voltage levels are the leading entries of the component vectors
+   *
+   * Checks, for the simulation and the initialization model, that the component vector
+   * starts with the voltage levels, in the order of the voltage-level vector; throws otherwise.
+   */
+  void checkComponentLayout() const;
+
  private:
   double* calculatedVarBuffer_;  ///< calculated variable buffer
 
@@ -413,6 +456,7 @@ class ModelNetwork : public ModelCPP, private boost::noncopyable {
   bool withNodeBreakerTopology_;  ///< whether at least one voltageLevel has node breaker topology view
   bool deactivateZeroCrossingFunctions_;  ///< whether we use root functions
   std::string simulatedSubnetworkMustInclude_;  ///< optional bus name to decide which connex component is to be simulated
+  unsigned evaluationThreads_;  ///< thread count for model evaluation; param "networkEvaluationThreads", default 1
 
   std::unique_ptr<ModelBusContainer> busContainer_;  ///< all network buses
   std::vector<std::shared_ptr<ModelVoltageLevel> > vLevelComponents_;  ///< all voltage level components

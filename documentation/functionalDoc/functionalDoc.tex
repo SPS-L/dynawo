@@ -264,7 +264,7 @@ Each component is described with more details in the next parts. \\
 
 Each component type accepts a set of \textit{generic} parameters (e.g. \texttt{bus\_uMax}), applied to all components of that type, and \textit{component-specific} parameters whose name is prefixed by the component identifier (e.g. \texttt{BUS1\_uMax}). When both are provided, the component-specific value takes precedence. Parameters are provided in a \textit{.par} file associated to the network model in the \textit{.dyd} file. \\
 
-The following three parameters apply to the network model as a whole:
+The following four parameters apply to the network model as a whole:
 \begin{table}[H]
 \center
 \begin{tabular}{ p{4cm} | c | p{6cm} | c }
@@ -277,12 +277,16 @@ The following three parameters apply to the network model as a whole:
 \pname{deactivate\_zero\_crossing\_functions} & \small{BOOL} & \small{If true, deactivates zero-crossing detection in the network model} & \small{false} \\
 \rowcolor{white}
 \pname{simulated\_subnetwork\_must\_include} & \small{STRING} & \small{In case of a network with more than one connex component, only the one containing the bus or busbar section named as this value will be simulated. If not set, the largest connex component will be simulated instead.} & \small{none} \\
+\rowcolor{gray!10}
+\pname{networkEvaluationThreads} & \small{INT} & \small{Number of threads used to evaluate the network model; 1 evaluates it serially. Has an effect only in a build with \texttt{DYNAWO\_USE\_OPENMP=ON}} & \small{1} \\
 \bottomrule
 \end{tabular}
 \caption{Global network parameters}
 \end{table}
 
 \textbf{Note on \texttt{deactivate\_zero\_crossing\_functions}:} when set to \texttt{true}, this parameter disables the current limit automata and other protection mechanisms embedded in the network model (overload tripping for lines and transformers, transformer tap changer actions, shunt reclosing delays, etc.). This is intended for use cases such as DynaSwing simulations, where the studied phenomena (transient stability, inter-area oscillations) take place on a timescale much shorter than the operating time of protections: activating protections in this context would be physically irrelevant and would only slow down the simulation. \\
+
+\textbf{Note on \texttt{networkEvaluationThreads}:} when set above 1, the reset of the bus injections, the node injections of the voltage levels and the residuals of all network components are evaluated in parallel with OpenMP. The node injections of the branches, which connect buses of different voltage levels, and the Jacobian stay serial. Regions with too few elements run serially. The option requires Dynawo to be built with the CMake option \texttt{DYNAWO\_USE\_OPENMP=ON}, which is off by default; without it, the parameter is accepted and the evaluation stays serial. \\
 
 \paragraph{Bus}
 ~~\\

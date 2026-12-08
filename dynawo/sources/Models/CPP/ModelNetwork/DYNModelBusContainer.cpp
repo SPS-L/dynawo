@@ -18,6 +18,7 @@
 #include "DYNModelSubNetwork.hpp"
 #include "DYNTrace.h"
 #include "DYNEnumUtils.h"
+#include "DYNParallelEvaluation.h"
 
 
 namespace DYN {
@@ -44,11 +45,13 @@ ModelBusContainer::resetNodeInjections() {
 }
 
 void
-ModelBusContainer::resetInjections() {
-  for (auto& bus : models_) {
-    bus->resetNodeInjection();
-    bus->resetCurrentUStatus();
-  }
+ModelBusContainer::resetInjections(const unsigned nbThreads) {
+  // Each iteration writes only to its own bus.
+  const int nbBuses = static_cast<int>(models_.size());
+  parallelFor(nbBuses, nbThreads, [this](const int i) {
+    models_[i]->resetNodeInjection();
+    models_[i]->resetCurrentUStatus();
+  });
 }
 
 void
