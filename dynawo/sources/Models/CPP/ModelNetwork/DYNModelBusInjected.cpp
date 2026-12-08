@@ -597,12 +597,6 @@ ModelBusInjected::evalCalculatedVarI(unsigned numCalculatedVar) const {
   return output;
 }
 
-bool
-ModelBusInjected::useStructuralTerms() const {
-  return network_->getPatternInvariantTopology()
-      && !network_->isInitModel() && !network_->getIsInitProcess();
-}
-
 void
 ModelBusInjected::evalJt(const double /*cj*/, const int rowOffset, SparseMatrix& jt) {
 #if defined(_DEBUG_) || defined(PRINT_TIMERS)
@@ -618,12 +612,9 @@ ModelBusInjected::evalJt(const double /*cj*/, const int rowOffset, SparseMatrix&
     jt.changeCol();
     jt.changeCol();
   } else {
-    // Superset sparsity: with patternInvariantTopology, only the accumulated
-    // bus derivative entries a branch contributes are kept as structural
-    // zeros; every other component's zero-valued entries continue
-    // to be dropped. Initialization is excluded for the same reason as in
-    // ModelSwitch::evalJt.
-    const bool structuralTerms = useStructuralTerms();
+    // With patternInvariantTopology, outside initialization, the derivative entries marked
+    // structural are written even when their value is zero; every other zero-valued entry is dropped.
+    const bool structuralTerms = network_->useStructuralTerms();
 
     // Column for the real part of the node current
     // ----------------------------------

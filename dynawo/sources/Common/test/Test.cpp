@@ -553,7 +553,7 @@ TEST(CommonTest, testQuoteShellArgument) {
 }
 
 TEST(CommonTest, testModeChangeTypeOrdering) {
-  // The solvers compare modes with < and >, and aggregate with a maximum.
+  // The mode change types are ordered by severity.
   ASSERT_LT(NO_MODE, DIFFERENTIAL_MODE);
   ASSERT_LT(DIFFERENTIAL_MODE, ALGEBRAIC_MODE);
   ASSERT_LT(ALGEBRAIC_MODE, ALGEBRAIC_J_UPDATE_MODE);

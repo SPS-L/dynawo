@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2015-2019, RTE (http://www.rte-france.com)
+// Copyright (c) 2026, RTE (http://www.rte-france.com)
 // See AUTHORS.txt
 // All rights reserved.
 // This Source Code Form is subject to the terms of the Mozilla Public
@@ -34,12 +34,10 @@ static const std::size_t parallelEvaluationMinTasks = 256;
  * The loop is index based. It runs in parallel only when nbThreads is
  * greater than 1 and the tree is built with OpenMP; otherwise it runs
  * serially. When parallel, the schedule is static with a chunk size of 1,
- * i.e. round robin over the index range, rather than the default static
- * schedule's contiguous blocks.
+ * i.e. round robin over the index range.
  *
- * An exception thrown by any iteration's body(i) is caught; the first one
- * raised is kept and rethrown once the loop has finished, rather than being
- * allowed to escape the parallel region.
+ * An exception thrown by body(i) is caught; the first one caught is
+ * rethrown after the loop has finished.
  *
  * @param n number of iterations
  * @param nbThreads thread count; 1 means run serially

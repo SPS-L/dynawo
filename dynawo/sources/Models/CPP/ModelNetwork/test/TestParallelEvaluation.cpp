@@ -1,5 +1,5 @@
 //
-// Copyright (c) 2015-2019, RTE (http://www.rte-france.com)
+// Copyright (c) 2026, RTE (http://www.rte-france.com)
 // See AUTHORS.txt
 // All rights reserved.
 // This Source Code Form is subject to the terms of the Mozilla Public
@@ -53,8 +53,7 @@ TEST(ModelsModelNetwork, ParallelForRethrowsAfterTheLoop) {
       }),
       std::runtime_error);
 
-  // Every iteration still ran: the exception is deferred, not propagated out
-  // of the structured block, so it cannot abort the other threads.
+  // Every iteration runs before the exception is rethrown.
   for (int i = 0; i < n; ++i)
     ASSERT_EQ(seen[i], 1);
 }

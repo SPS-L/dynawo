@@ -282,22 +282,30 @@ class ModelNetwork : public ModelCPP, private boost::noncopyable {
   }
 
   /**
-   * @brief get whether the pattern-invariant topology optimization is enabled
-   * @return whether the pattern-invariant topology optimization is enabled
+   * @brief get whether the switch and branch Jacobian entries are written as structural terms
+   * @return whether the switch and branch Jacobian entries are written as structural terms
    */
   inline bool getPatternInvariantTopology() const {
     return patternInvariantTopology_;
   }
 
   /**
-   * @brief set whether the pattern-invariant topology optimization is enabled
+   * @brief set whether the switch and branch Jacobian entries are written as structural terms
    *
-   * Exposed for unit tests; production code sets this via the "patternInvariantTopology" parameter.
+   * The value is normally read from the "patternInvariantTopology" parameter.
    *
-   * @param patternInvariantTopology whether the pattern-invariant topology optimization is enabled
+   * @param patternInvariantTopology whether the switch and branch Jacobian entries are written as structural terms
    */
   inline void setPatternInvariantTopology(const bool patternInvariantTopology) {
     patternInvariantTopology_ = patternInvariantTopology;
+  }
+
+  /**
+   * @brief whether Jacobian entries marked structural are written even when their value is zero
+   * @return true when patternInvariantTopology is set and the network is not in initialization
+   */
+  inline bool useStructuralTerms() const {
+    return patternInvariantTopology_ && !isInitModel_ && !getIsInitProcess();
   }
 
   /**
@@ -311,8 +319,7 @@ class ModelNetwork : public ModelCPP, private boost::noncopyable {
   /**
    * @brief set the thread count for model evaluation
    *
-   * Exposed for unit tests; production code sets this via the
-   * "networkEvaluationThreads" parameter.
+   * The value is normally read from the "networkEvaluationThreads" parameter.
    *
    * @param evaluationThreads thread count, 1 meaning serial
    */
@@ -461,11 +468,10 @@ class ModelNetwork : public ModelCPP, private boost::noncopyable {
   void printInternalParameters(std::ofstream& fstream) const override;
 
   /**
-   * @brief check that the voltage levels lead the component vector
+   * @brief check that the voltage levels are the leading entries of the component vectors
    *
-   * evalF parallelises the voltage levels and evaluates the branches
-   * serially afterwards, which requires the two groups to be contiguous and
-   * in this order.
+   * Checks, for the simulation and the initialization model, that the component vector
+   * starts with the voltage levels, in the order of the voltage-level vector; throws otherwise.
    */
   void checkComponentLayout() const;
 

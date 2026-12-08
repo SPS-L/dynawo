@@ -549,8 +549,8 @@ TEST(ModelsModelNetwork, ModelNetworkSwitchJt) {
   bus2->setReferenceZ(z2.data(), zConnected2, 0);
   bus2->setReferenceY(y2.data(), yp2.data(), f2.data(), 0, 0);
 
-  // Superset sparsity: every state emits 3 entries per column in fixed order
-  // (bus1, bus2, self); only the values change with the switch state.
+  // With patternInvariantTopology, every state writes 3 entries per column in
+  // the order bus1, bus2, self; only the values change.
   SparseMatrix smj;
   int size = sw->sizeY();
   smj.init(size, size);
@@ -601,9 +601,8 @@ TEST(ModelsModelNetwork, ModelNetworkSwitchJt) {
   int offset = 3;
   sw->init(offset);
   SparseMatrix smj4;
-  // Rows must cover the yNum offset: init(int&) moves irYNum_/iiYNum_ to offset and offset+1,
-  // and the superset always emits the self entry, as a structural zero. Columns
-  // stay at size, evalJt emitting exactly sw->sizeY() of them regardless of the row offset.
+  // init(offset) moves irYNum_ and iiYNum_ to offset and offset + 1, so the matrix
+  // needs size + offset rows for the self entries.
   smj4.init(size + offset, size);
   sw->evalJt(1., 0, smj4);
   ASSERT_EQ(smj4.nbElem(), 6);

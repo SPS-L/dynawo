@@ -24,7 +24,6 @@
 #include <iostream>
 #include <cmath>
 #include <iomanip>
-#include <stdexcept>
 
 #include <boost/archive/binary_iarchive.hpp>
 #include <boost/archive/binary_oarchive.hpp>
@@ -1018,9 +1017,9 @@ bool leadsWithVoltageLevels(const std::vector<std::shared_ptr<NetworkComponent> 
 void
 ModelNetwork::checkComponentLayout() const {
   if (!leadsWithVoltageLevels(components_, vLevelComponents_))
-    throw std::runtime_error("ModelNetwork: voltage levels are not the leading entries of components_");
+    throw DYNError(Error::MODELER, NetworkComponentLayoutError, "simulation");
   if (!leadsWithVoltageLevels(initComponents_, vLevelInitComponents_))
-    throw std::runtime_error("ModelNetwork: voltage levels are not the leading entries of initComponents_");
+    throw DYNError(Error::MODELER, NetworkComponentLayoutError, "initialization");
 }
 
 void
@@ -1047,9 +1046,9 @@ ModelNetwork::evalF(double /*t*/, const propertyF_t type) {
       vLevels[i]->evalNodeInjection();
     });
 
-    // Branches connect buses across voltage levels, so they are evaluated
-    // serially, after the voltage levels. They are the trailing entries of
-    // the component vector; checkComponentLayout enforces that layout.
+    // Branches connect buses of different voltage levels and are evaluated serially, after the
+    // voltage levels. They follow the voltage levels in the component vector (checked by
+    // checkComponentLayout at initialization).
     for (int i = nbVLevels; i < nbComponents; ++i)
       components[i]->evalNodeInjection();
 
@@ -1062,12 +1061,9 @@ ModelNetwork::evalF(double /*t*/, const propertyF_t type) {
 #if defined(_DEBUG_) || defined(PRINT_TIMERS)
   Timer* timer3 = new Timer("ModelNetwork::evalF_evalF");
 #endif
-  // Each component writes into its own contiguous slice of fLocal_, so
-  // components have no shared destination between tasks. The exception is
-  // ModelLoad::evalF, which reaches ModelBusInjected::getCurrentU, a lazy
-  // memoiser that writes U_, UPu_, U2Pu_ and currentUStatus_ on its bus; a
-  // load and its bus are always members of the same voltage level, so that
-  // write happens inside a single task.
+  // Each component writes only to its own slice of fLocal_. ModelLoad::evalF also writes U_, UPu_,
+  // U2Pu_ and currentUStatus_ of its bus through ModelBusInjected::getCurrentU; a load and its bus
+  // belong to the same voltage level, so these writes stay within one iteration.
   parallelFor(nbComponents, effectiveThreads(components.size()), [&components, type](const int i) {
     components[i]->evalF(type);
   });

@@ -281,20 +281,12 @@ ModelSwitch::close() {
 
 void
 ModelSwitch::evalJt(const double /*cj*/, const int rowOffset, SparseMatrix& jt) {
-  // The superset form is used outside initialization only.
-  //
-  // SolverKINSubModel, which solves for the switch currents, hands this Jacobian to KLU
-  // unchanged, so during initialization KLU would be asked to factorise a matrix carrying
-  // explicit zeros in pivot positions. On a near-singular initial state that solve can return
-  // NaN without raising. isInitModel() covers the switch-current solve and getIsInitProcess()
-  // the rest of the initialization phase, where the network is solved as an ordinary submodel.
-  if (network_->getPatternInvariantTopology() && !network_->isInitModel() && !network_->getIsInitProcess()) {
-    // Superset sparsity: both columns always hold the same three entries
-    // (bus1, bus2, self) in fixed order so the pattern is invariant across
-    // switch states. Inactive entries hold structural zeros (addStructuralTerm).
-    //   closed, normal       : ur1 - ur2 = 0  -> bus coupling entries active
-    //   closed, loop-breaking: irsw - 1  = 0  -> self entry active
-    //   open (or bus1 off)   : irsw      = 0  -> self entry active
+  // With patternInvariantTopology, outside initialization, each column holds the same three
+  // structural terms in the order bus1, bus2, self, and only their values depend on the switch state:
+  //   closed, normal       : ur1 - ur2 = 0  -> bus entries +1 and -1, self entry 0
+  //   closed, loop-breaking: irsw - 1  = 0  -> self entry +1, bus entries 0
+  //   open (or bus1 off)   : irsw      = 0  -> self entry +1, bus entries 0
+  if (network_->useStructuralTerms()) {
     const bool busCoupling = (getConnectionState() == CLOSED && !modelBus1_->getSwitchOff() && !inLoop_);
 
     // Column for the real part
@@ -309,8 +301,7 @@ ModelSwitch::evalJt(const double /*cj*/, const int rowOffset, SparseMatrix& jt) 
     jt.addStructuralTerm(modelBus2_->uiYNum() + rowOffset, busCoupling ? -1. : 0.);
     jt.addStructuralTerm(iiYNum_ + rowOffset, busCoupling ? 0. : +1.);
   } else {
-    // Default state-dependent sparsity: entries emitted only for the active equation form,
-    // so the pattern changes when the switch state changes.
+    // Only the entries of the active equation are written.
 
     // Column for node current / real part of the voltage (i depending on re(V))
     // --------------------------------------------------------------------------

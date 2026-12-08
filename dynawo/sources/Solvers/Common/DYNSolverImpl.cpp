@@ -547,13 +547,12 @@ void Solver::Impl::setSolverCommonParameters() {
   const ParameterSolver& minimumModeChangeTypeForAlgebraicRestoration = findParameter("minimumModeChangeTypeForAlgebraicRestoration");
   if (minimumModeChangeTypeForAlgebraicRestoration.hasValue()) {
     const std::string value = minimumModeChangeTypeForAlgebraicRestoration.getValue<string>();
+    algebraicRestorationDisabled_ = (value == "NONE");
     if (value == "ALGEBRAIC")
       minimumModeChangeTypeForAlgebraicRestoration_ = ALGEBRAIC_MODE;
     else if (value == "ALGEBRAIC_J_UPDATE")
       minimumModeChangeTypeForAlgebraicRestoration_ = ALGEBRAIC_J_UPDATE_MODE;
-    else if (value == "NONE")
-      algebraicRestorationDisabled_ = true;
-    else
+    else if (!algebraicRestorationDisabled_)
       Trace::warn() << DYNLog(IncoherentParamMinimumModeChangeType, value) << Trace::endline;
   }
   const ParameterSolver& minimumModeChangeTypeForAlgebraicRestorationInit = findParameter("minimumModeChangeTypeForAlgebraicRestorationInit");

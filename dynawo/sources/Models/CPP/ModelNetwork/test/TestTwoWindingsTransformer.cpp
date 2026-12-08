@@ -1067,10 +1067,7 @@ TEST(ModelsModelNetwork, ModelNetworkTwoWindingsTransformerDerivativesPatternInv
   ASSERT_EQ(closedIndices1, openIndices1);
   ASSERT_EQ(closedIndices2, openIndices2);
 
-  // The comparison is not vacuous: the two states really do carry different
-  // Jacobian values. Every OPEN entry is exact zero, which is precisely what
-  // addTerm would drop and addStructuralTerm keeps, while the CLOSED entries are
-  // not all zero.
+  // The CLOSED values are not all zero and every OPEN value is zero.
   bool closedHasNonZero = false;
   for (unsigned int i = 0; i < closedValues1.size(); ++i) {
     if (!doubleIsZero(closedValues1[i]))
@@ -1084,8 +1081,7 @@ TEST(ModelsModelNetwork, ModelNetworkTwoWindingsTransformerDerivativesPatternInv
   }
   ASSERT_TRUE(closedHasNonZero);
 
-  // Every entry is a branch contribution, so every one must be structural; an
-  // non-structural entry would be dropped by addTerm once the trip zeroes it.
+  // Every entry is marked structural in both states.
   for (unsigned int i = 0; i < closedStructural1.size(); ++i) {
     ASSERT_TRUE(closedStructural1[i]);
     ASSERT_TRUE(openStructural1[i]);

@@ -537,7 +537,7 @@ TEST(SimulationTest, testSolverSIMNoAlgebraicRestoration) {
   ASSERT_EQ(solver->getState().noFlagSet(), true);
   ASSERT_DOUBLE_EQUALS_DYNAWO(tCurrent, 1.);
 
-  // The algebraic mode change at t = 2
+  // Mode change at t = 2 (ALGEBRAIC_J_UPDATE_MODE)
   solver->solve(tStop, tCurrent);
   ASSERT_EQ(solver->getState().getFlags(ModeChange), true);
   ASSERT_EQ(model->getModeChangeType(), ALGEBRAIC_J_UPDATE_MODE);
@@ -1229,12 +1229,11 @@ TEST(SimulationTest, testSolverSIMPatternInvariantTopologyOn) {
   std::shared_ptr<Model>& model = p.second;
 
   double tCurrent = tStart;
-  // step to just before the event at t=2 (same cadence as testSolverSIMAlgebraicMode)
+  // Step to t = 1, before the switch event at t = 2
   solver->solve(tStop, tCurrent);
   ASSERT_DOUBLE_EQUALS_DYNAWO(tCurrent, 1.);
-  // the step where the switch event fires: a voltage-level-internal topology change
-  // keeps the full J-update severity with patternInvariantTopology=true, which only
-  // changes the Jacobian entries the network emits, not the mode the event reports
+  // Step with the switch event: with patternInvariantTopology, the topology event is
+  // still ALGEBRAIC_J_UPDATE_MODE
   solver->solve(tStop, tCurrent);
   ASSERT_EQ(solver->getState().getFlags(ModeChange), true);
   ASSERT_EQ(model->getModeChangeType(), ALGEBRAIC_J_UPDATE_MODE);
@@ -1252,7 +1251,7 @@ TEST(SimulationTest, testSolverSIMPatternInvariantTopologyFlagOff) {
   double tCurrent = tStart;
   solver->solve(tStop, tCurrent);
   ASSERT_DOUBLE_EQUALS_DYNAWO(tCurrent, 1.);
-  // parameter absent: topology events keep full J-update severity
+  // Without patternInvariantTopology, the topology event is ALGEBRAIC_J_UPDATE_MODE
   solver->solve(tStop, tCurrent);
   ASSERT_EQ(solver->getState().getFlags(ModeChange), true);
   ASSERT_EQ(model->getModeChangeType(), ALGEBRAIC_J_UPDATE_MODE);

@@ -1130,9 +1130,8 @@ TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtPatternInvariance) {
 
   const int size = 8;
 
-  // Closed branch: non-zero coupling into two neighbouring voltages. These are
-  // branch contributions, so they are marked structural, as ModelLine does for its
-  // static-bus derivatives.
+  // Closed branch: non-zero coupling into two neighbouring voltages. These
+  // entries are marked structural.
   bus->derivatives()->reset();
   bus->derivatives()->addDerivative(IR_DERIVATIVE, 0, 1.5, true);
   bus->derivatives()->addDerivative(IR_DERIVATIVE, 2, -0.75, true);
@@ -1152,10 +1151,8 @@ TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtPatternInvariance) {
   smjOpen.init(size, size);
   bus->evalJt(1., 0, smjOpen);
 
-  // nbElem() reads Ap_[nbCol_], which only reflects columns actually closed
-  // via changeCol(); this bus only ever closes 2 of the matrix's 8 columns, so
-  // the closed case's own element count is checked directly instead, and the
-  // invariance itself is checked on those two columns' Ap_/Ai_ entries.
+  // The bus writes 2 of the 8 columns, so the patterns are compared on
+  // Ap_[0..2] and on the Ai_ entries of those columns.
   ASSERT_EQ(smjClosed.Ap_[2], 4);
   for (int i = 0; i < 3; ++i)
     ASSERT_EQ(smjClosed.Ap_[i], smjOpen.Ap_[i]);
@@ -1164,7 +1161,7 @@ TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtPatternInvariance) {
 }
 
 TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtFlagOffDropsZeros) {
-  // With the flag off the stock rule must hold exactly: zeros are dropped.
+  // With the parameter off, zero-valued entries are dropped as usual.
   powsybl::iidm::Network networkIIDM("test", "test");
   ModelNetwork* network = nullptr;
   std::pair<std::shared_ptr<ModelBusInjected>, std::shared_ptr<VoltageLevelInterfaceIIDM> > p =
@@ -1189,10 +1186,8 @@ TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtFlagOffDropsZeros) {
 }
 
 TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtFlagOffIgnoresStructuralMarks) {
-  // With the flag off, an entry a branch marked structural must still be
-  // emitted through plain addTerm, not addStructuralTerm: useStructuralTerms()
-  // is gated on the network's patternInvariantTopology_, so a per-entry
-  // structural mark on its own must not survive as a structural zero.
+  // With patternInvariantTopology off, entries marked structural are written
+  // with addTerm, so zero-valued ones are dropped.
   powsybl::iidm::Network networkIIDM("test", "test");
   ModelNetwork* network = nullptr;
   std::pair<std::shared_ptr<ModelBusInjected>, std::shared_ptr<VoltageLevelInterfaceIIDM> > p =
@@ -1217,11 +1212,8 @@ TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtFlagOffIgnoresStructuralMarks)
 }
 
 TEST(ModelsModelNetwork, ModelNetworkBusInjectedJtStructuralSelectivity) {
-  // A structural zero is kept only for the entries a branch contributes, not
-  // for every accumulator entry. With one structural and one non-structural
-  // zero-valued entry under patternInvariantTopology, only the structural one
-  // may be emitted: if both are, every zero in the accumulator is kept; if
-  // neither is, the structural mark is not reaching emission.
+  // With patternInvariantTopology on, of two zero-valued entries only the one
+  // marked structural is written.
   powsybl::iidm::Network networkIIDM("test", "test");
   ModelNetwork* network = nullptr;
   std::pair<std::shared_ptr<ModelBusInjected>, std::shared_ptr<VoltageLevelInterfaceIIDM> > p =

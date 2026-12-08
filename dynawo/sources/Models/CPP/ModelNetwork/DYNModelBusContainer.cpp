@@ -46,8 +46,7 @@ ModelBusContainer::resetNodeInjections() {
 
 void
 ModelBusContainer::resetInjections(const unsigned nbThreads) {
-  // Pure writes into one bus each, so there is no accumulation and no ordering
-  // question: this region is safe to run in any order.
+  // Each iteration writes only to its own bus.
   const int nbBuses = static_cast<int>(models_.size());
   parallelFor(nbBuses, nbThreads, [this](const int i) {
     models_[i]->resetNodeInjection();

@@ -179,12 +179,6 @@ class ModelBusInjected : public ModelBus, public ConstraintSource {  ///< Generi
    */
   inline void logConstraint(bool sup, bool begin);
 
-  /**
-   * @brief whether Jacobian terms are emitted including their structural zeros
-   * @return true when superset sparsity applies, outside initialization
-   */
-  inline bool useStructuralTerms() const;
-
  private:
   std::weak_ptr<BusInterface> bus_;  ///< reference to the bus interface object
 

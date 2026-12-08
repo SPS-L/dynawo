@@ -56,9 +56,8 @@ TEST(ModelsModelNetwork, ModelNetworkDerivative) {
 }
 
 TEST(ModelsModelNetwork, ModelNetworkDerivativeStructural) {
-  // These properties are load-bearing: loads, shunts and transformers add to
-  // the same bus indices a line forces, so an overwrite instead of an OR
-  // would silently cancel the forcing.
+  // Several components add to the same bus entry: once one of them marks the
+  // entry structural, it stays structural until reset().
   Derivatives derivatives;
   derivatives.addValue(42, 5., true);
   derivatives.addValue(8, 3., false);

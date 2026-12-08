@@ -54,7 +54,7 @@ class Derivatives {
    * @brief add value
    * @param numVar number of variable
    * @param value value
-   * @param structural whether this contribution must survive as a structural zero
+   * @param structural whether the entry is written to the Jacobian even when its value is zero
    */
   void addValue(int numVar, double value, bool structural = false);
 
@@ -76,7 +76,7 @@ class Derivatives {
 
   /**
    * @brief get structural marks
-   * @return whether each indexed entry must survive as a structural zero
+   * @return whether each indexed entry is written to the Jacobian even when its value is zero
    */
   inline const std::vector<char>& getStructural() const {
     return structural_;
@@ -93,7 +93,7 @@ class Derivatives {
  private:
   std::vector<double> values_;  ///< value of the derivative
   std::vector<int> indices_;  ///< num of the variable
-  std::vector<char> structural_;  ///< whether each entry must survive as a structural zero
+  std::vector<char> structural_;  ///< whether each entry is written to the Jacobian even when its value is zero
 };
 
 /**
@@ -112,7 +112,7 @@ class BusDerivatives {
    * @param type derivative type
    * @param numVar number of variable
    * @param value number of value
-   * @param structural whether this contribution must survive as a structural zero
+   * @param structural whether the entry is written to the Jacobian even when its value is zero
    */
   void addDerivative(typeDerivative_t type, int numVar, double value, bool structural = false);
 
@@ -133,7 +133,7 @@ class BusDerivatives {
   /**
    * @brief get structural marks
    * @param type type of derivatives
-   * @return vector of whether each indexed entry must survive as a structural zero
+   * @return vector of whether each indexed entry is written to the Jacobian even when its value is zero
    */
   const std::vector<char>& getStructural(typeDerivative_t type) const;
 
